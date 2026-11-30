@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GreenEye - Crop Detection AI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --green-deep: #0d5c2e;
+      --green-mid: #16a34a;
+      --green-light: #22c55e;
+      --green-pale: #dcfce7;
+      --green-glow: rgba(34,197,94,0.18);
+      --bg: #f4faf6;
+      --card-bg: rgba(255,255,255,0.97);
+      --text: #1a2e1e;
+      --muted: #6b7280;
+      --border: #d1fae5;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* ===== ANIMATED BACKGROUND ===== */
+    .leaf-background { position: fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:0; }
+    .leaf { position:absolute; opacity:0; animation:floatLeaf 18s infinite linear; font-size:28px; }
+    @keyframes floatLeaf {
+      0%   { transform: translateY(110vh) rotate(0deg); opacity:0; }
+      5%   { opacity: 0.12; }
+      95%  { opacity: 0.12; }
+      100% { transform: translateY(-80px) rotate(360deg); opacity:0; }
+    }
+
+    /* ===== NAV ===== */
+    nav {
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(16px);
+      padding: 1rem 2rem;
+      box-shadow: 0 2px 24px rgba(13,92,46,0.08);
+      position: sticky; top:0; z-index:100;
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-container { max-width:1200px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; }
+    .logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.7rem; font-weight:900;
+      color: var(--green-deep);
+      text-decoration:none;
+      display:flex; align-items:center; gap:.4rem;
+      letter-spacing:-0.5px;
+    }
+    .logo span { color: var(--green-light); }
+    .nav-links { display:flex; gap:1.5rem; list-style:none; }
+    .nav-links a {
+      text-decoration:none; color: var(--text);
+      font-weight:500; font-size:0.95rem;
+      padding:.45rem .9rem; border-radius:20px;
+      transition: all .25s;
+    }
+    .nav-links a:hover { color: var(--green-mid); background: var(--green-glow); }
+    .auth-buttons { display:flex; gap:.75rem; align-items:center; }
+    .btn {
+      padding:.6rem 1.4rem; border:none; border-radius:25px;
+      cursor:pointer; font-weight:600; font-size:0.9rem;
+      text-decoration:none; transition:all .25s; display:inline-block;
+    }
+    .btn-outline { background:transparent; color:var(--green-mid); border:2px solid var(--green-mid); }
+    .btn-outline:hover { background:var(--green-mid); color:white; transform:translateY(-2px); box-shadow:0 4px 14px rgba(22,163,74,.3); }
+    .btn-primary { background:linear-gradient(135deg,var(--green-deep),var(--green-light)); color:white; }
+    .btn-primary:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(22,163,74,.4); }
+    .btn-sm { padding:.4rem .9rem; font-size:0.82rem; }
+
+    /* ===== PAGES ===== */
+    .page { display:none; position:relative; z-index:1; }
+    .page.active { display:block; }
+
+    /* ===== HOME ===== */
+    .main-container {
+      max-width:1200px; margin:0 auto; padding:5rem 2rem;
+      display:grid; grid-template-columns:1fr 1fr; gap:4rem;
+      align-items:center; min-height:82vh;
+    }
+    .content-left { display:flex; flex-direction:column; gap:1.8rem; }
+    .main-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 4.5rem; font-weight:900;
+      color: var(--green-deep); line-height:1.05;
+    }
+    .main-title em { color:var(--green-light); font-style:normal; }
+    .subtitle { font-size:1.15rem; color:var(--muted); line-height:1.7; max-width:420px; }
+    .get-started-btn {
+      background: linear-gradient(135deg,var(--green-deep),var(--green-light));
+      color:white; padding:1rem 2.5rem; font-size:1.05rem; font-weight:700;
+      border:none; border-radius:50px; cursor:pointer;
+      text-decoration:none; display:inline-block;
+      box-shadow:0 4px 20px rgba(22,163,74,.35);
+      transition: all .3s; width:fit-content;
+    }
+    .get-started-btn:hover { transform:translateY(-3px); box-shadow:0 8px 30px rgba(22,163,74,.45); }
+    .hero-image {
+      width:380px; height:380px;
+      background: radial-gradient(circle at 60% 40%, #bbf7d0, #dcfce7);
+      border-radius:50%; display:flex; justify-content:center; align-items:center;
+      box-shadow: 0 20px 60px rgba(22,163,74,.2), inset 0 0 40px rgba(255,255,255,.5);
+      animation: floatImg 7s ease-in-out infinite;
+      position:relative;
+    }
+    @keyframes floatImg { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-18px);} }
+    .leaf-icon { font-size:110px; }
+    .leaf-deco { position:absolute; font-size:28px; opacity:0.8; }
+
+    /* ===== FORM PAGES ===== */
+    .page-inner { max-width:860px; margin:3rem auto; padding:2rem; }
+    .page-title {
+      font-family: 'Playfair Display', serif;
+      font-size:2rem; color:var(--green-deep);
+      text-align:center; margin-bottom:1.5rem;
+    }
+    .form-container {
+      background:var(--card-bg); padding:2.5rem; border-radius:18px;
+      box-shadow:0 8px 40px rgba(13,92,46,0.1);
+      max-width:420px; margin:0 auto;
+      border: 1px solid var(--border);
+    }
+    .form-group { margin-bottom:1.4rem; }
+    .form-group label { display:block; margin-bottom:.4rem; color:var(--text); font-weight:600; font-size:.9rem; }
+    .form-group input {
+      width:100%; padding:.8rem 1rem; border:1.5px solid #e5e7eb;
+      border-radius:10px; font-size:1rem; font-family:'DM Sans',sans-serif;
+      transition:border .2s;
+    }
+    /* ===== DROPDOWN (SELECT) ===== */
+.form-group select {
+  width: 100%;
+  padding: .8rem 2.5rem .8rem 1rem;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-family: 'DM Sans', sans-serif;
+  background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+  color: var(--green-deep);
+  appearance: none;
+  cursor: pointer;
+  transition: all .25s ease;
+}
+
+/* Hover */
+.form-group select:hover {
+  border-color: var(--green-mid);
+  background: var(--green-pale);
+}
+
+/* Focus */
+.form-group select:focus {
+  outline: none;
+  border-color: var(--green-mid);
+  box-shadow: 0 0 0 3px rgba(34,197,94,.12);
+}
+
+/* Custom arrow wrapper */
+.select-wrapper {
+  position: relative;
+}
+
+/* Arrow */
+.select-wrapper::after {
+  content: "🌱";
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  font-size: 14px;
+}
+    .google-btn {
+      width:100%; background:#4285f4; color:white;
+      display:flex; align-items:center; justify-content:center; gap:.6rem;
+      padding:.85rem 1.5rem; border:none; border-radius:10px;
+      font-size:1rem; font-weight:600; cursor:pointer; margin-bottom:1.2rem;
+      transition: all .25s;
+    }
+    .google-btn:hover { background:#3367d6; transform:translateY(-1px); }
+    .divider { text-align:center; margin:1rem 0; color:var(--muted); font-size:.85rem; position:relative; }
+    .divider::before,.divider::after { content:''; position:absolute; top:50%; width:42%; height:1px; background:#e5e7eb; }
+    .divider::before { left:0; } .divider::after { right:0; }
+
+    /* ===== UPLOAD PAGE ===== */
+    .upload-page-inner { max-width:700px; margin:2rem auto; padding:1.5rem 2rem; }
+    .upload-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; }
+    .upload-area {
+      background: linear-gradient(135deg,#f0fdf4,#dcfce7);
+      border: 2px dashed var(--green-mid);
+      padding: 2.5rem; border-radius: 16px;
+      text-align:center; cursor:pointer; color:var(--green-deep);
+      font-weight:600; transition: all .25s;
+    }
+    .upload-area:hover { background: var(--green-pale); border-color:var(--green-deep); transform:scale(1.01); }
+    .upload-icon { font-size:2.5rem; margin-bottom:.5rem; }
+    #imagePreview img { max-width:100%; border-radius:12px; display:block; margin:1rem auto; box-shadow:0 4px 20px rgba(0,0,0,0.08); }
+
+    /* ===== WEATHER CARD ===== */
+    #weatherBox {
+      display:none;
+      background: linear-gradient(135deg,#f0fdf4,rgba(34,197,94,0.06));
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 1.2rem 1.5rem;
+      margin: 1.2rem 0;
+      box-shadow: 0 2px 16px rgba(13,92,46,0.07);
+    }
+    .weather-top {
+      display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.8rem;
+    }
+    .weather-stats { display:flex; gap:1.2rem; flex-wrap:wrap; }
+    .weather-stat {
+      background:white; border:1px solid var(--border);
+      border-radius:10px; padding:.5rem .9rem;
+      font-size:.88rem; font-weight:600; color:var(--green-deep);
+      display:flex; align-items:center; gap:.35rem;
+      box-shadow: 0 1px 6px rgba(13,92,46,0.06);
+    }
+    .weather-check-btn {
+      background: linear-gradient(135deg,var(--green-deep),var(--green-mid));
+      color:white; border:none; border-radius:25px;
+      padding:.6rem 1.3rem; font-size:.88rem; font-weight:700;
+      cursor:pointer; transition:all .25s;
+      display:flex; align-items:center; gap:.4rem;
+    }
+    .weather-check-btn:hover { transform:translateY(-2px); box-shadow:0 5px 16px rgba(22,163,74,.3); }
+    .weather-check-btn:disabled { opacity:.6; cursor:not-allowed; transform:none; }
+    #weatherAdvice {
+      margin-top:.9rem;
+      padding:.85rem 1.1rem;
+      background:white; border-radius:10px;
+      font-size:.9rem; color:var(--text);
+      border-left:4px solid var(--green-mid);
+      line-height:1.6;
+      display:none;
+    }
+    .risk-badge {
+      display:inline-block; padding:.2rem .6rem;
+      border-radius:20px; font-size:.75rem; font-weight:700;
+      margin-left:.5rem; vertical-align:middle;
+    }
+    .risk-low { background:#dcfce7; color:#16a34a; }
+    .risk-medium { background:#fef9c3; color:#854d0e; }
+    .risk-high { background:#fee2e2; color:#dc2626; }
+
+    /* ===== RESULT PAGE ===== */
+    #resultPage .page-inner { max-width:600px; }
+    #resultCard {
+      background:var(--card-bg); border-radius:18px;
+      box-shadow:0 8px 40px rgba(13,92,46,0.1);
+      overflow:hidden;
+    }
+    .result-actions { text-align:center; margin-top:2rem; display:flex; gap:1rem; justify-content:center; flex-wrap:wrap; }
+
+    /* ===== ABOUT ===== */
+    .about-card {
+      background:var(--card-bg); padding:2.5rem; border-radius:18px;
+      box-shadow:0 8px 40px rgba(13,92,46,0.08);
+      border:1px solid var(--border); line-height:1.8;
+      color:var(--text); font-size:1rem;
+    }
+    .about-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; margin-top:2rem; }
+    .about-feat {
+      background:var(--green-pale); border-radius:12px; padding:1.2rem 1.5rem;
+      border-left:4px solid var(--green-mid);
+    }
+    .about-feat strong { color:var(--green-deep); display:block; margin-bottom:.4rem; }
+
+    /* ===== GREENHELPER CHATBOT ===== */
+    #ghBtn {
+      position:fixed; bottom:28px; right:28px; z-index:9999;
+      width:62px; height:62px;
+      background: linear-gradient(135deg,var(--green-deep),var(--green-light));
+      border-radius:50%; border:none; cursor:pointer;
+      display:flex; align-items:center; justify-content:center;
+      box-shadow: 0 6px 28px rgba(13,92,46,0.35);
+      font-size:1.6rem; transition:all .3s;
+      animation: ghPulse 3s ease-in-out infinite;
+    }
+    @keyframes ghPulse {
+      0%,100% { box-shadow:0 6px 28px rgba(13,92,46,0.35); }
+      50% { box-shadow:0 6px 36px rgba(22,197,94,0.55), 0 0 0 8px rgba(34,197,94,0.1); }
+    }
+    #ghBtn:hover { transform:scale(1.1) translateY(-3px); animation:none; box-shadow:0 10px 40px rgba(13,92,46,0.45); }
+    #ghLabel {
+      position:fixed; bottom:100px; right:28px; z-index:9998;
+      background:var(--green-deep); color:white;
+      font-size:.75rem; font-weight:700; padding:.35rem .7rem;
+      border-radius:20px; pointer-events:none;
+      opacity:0; transition:opacity .3s; white-space:nowrap;
+      box-shadow:0 3px 12px rgba(13,92,46,0.3);
+    }
+    #ghBtn:hover ~ #ghLabel { opacity:1; }
+
+    #ghPanel {
+      position:fixed; bottom:108px; right:28px; z-index:9997;
+      width:340px; height:480px;
+      background:var(--card-bg);
+      border-radius:20px;
+      box-shadow: 0 16px 60px rgba(13,92,46,0.2), 0 0 0 1px var(--border);
+      display:flex; flex-direction:column;
+      overflow:hidden;
+      transform:scale(0.85) translateY(20px);
+      opacity:0; pointer-events:none;
+      transition:all .3s cubic-bezier(.34,1.56,.64,1);
+      transform-origin:bottom right;
+    }
+    #ghPanel.open {
+      transform:scale(1) translateY(0);
+      opacity:1; pointer-events:all;
+    }
+    .gh-header {
+      background: linear-gradient(135deg,var(--green-deep),var(--green-mid));
+      padding:1rem 1.2rem;
+      display:flex; align-items:center; gap:.75rem; color:white;
+    }
+    .gh-avatar { font-size:1.6rem; width:38px; height:38px; background:rgba(255,255,255,.2); border-radius:50%; display:flex; align-items:center; justify-content:center; }
+    .gh-title { font-family:'Playfair Display',serif; font-weight:700; font-size:1.05rem; }
+    .gh-subtitle { font-size:.72rem; opacity:.8; }
+    .gh-close { margin-left:auto; cursor:pointer; font-size:1.2rem; opacity:.8; background:none; border:none; color:white; }
+    .gh-close:hover { opacity:1; }
+    .gh-messages {
+      flex:1; overflow-y:auto; padding:1rem;
+      display:flex; flex-direction:column; gap:.7rem;
+      background: linear-gradient(to bottom, #f9fffe, #f0fdf4);
+    }
+    .gh-messages::-webkit-scrollbar { width:4px; }
+    .gh-messages::-webkit-scrollbar-thumb { background:#d1fae5; border-radius:4px; }
+    .gh-msg {
+      max-width:88%; padding:.65rem .9rem;
+      border-radius:14px; font-size:.88rem; line-height:1.55;
+      animation: msgIn .25s ease;
+    }
+    @keyframes msgIn { from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;} }
+    .gh-msg.bot { background:white; color:var(--text); border:1px solid var(--border); align-self:flex-start; border-bottom-left-radius:4px; box-shadow:0 2px 8px rgba(13,92,46,.07); }
+    .gh-msg.user { background:linear-gradient(135deg,var(--green-deep),var(--green-mid)); color:white; align-self:flex-end; border-bottom-right-radius:4px; }
+    .gh-typing { display:flex; gap:4px; align-items:center; padding:.5rem .8rem; }
+    .gh-dot { width:7px; height:7px; background:var(--green-mid); border-radius:50%; animation:ghDot 1.2s ease-in-out infinite; }
+    .gh-dot:nth-child(2){animation-delay:.2s;} .gh-dot:nth-child(3){animation-delay:.4s;}
+    @keyframes ghDot{0%,80%,100%{transform:scale(.8);opacity:.5;}40%{transform:scale(1.1);opacity:1;}}
+    .gh-input-area {
+      padding:.8rem 1rem;
+      display:flex; gap:.6rem; align-items:center;
+      border-top:1px solid var(--border);
+      background:white;
+    }
+    #ghInput {
+      flex:1; padding:.6rem .9rem;
+      border:1.5px solid var(--border); border-radius:20px;
+      font-size:.88rem; font-family:'DM Sans',sans-serif;
+      outline:none; transition:border .2s;
+    }
+    #ghInput:focus { border-color:var(--green-mid); }
+    #ghSend {
+      background:linear-gradient(135deg,var(--green-deep),var(--green-light));
+      color:white; border:none; border-radius:50%;
+      width:36px; height:36px; cursor:pointer;
+      display:flex; align-items:center; justify-content:center;
+      font-size:1rem; flex-shrink:0; transition:all .2s;
+    }
+    #ghSend:hover { transform:scale(1.1); box-shadow:0 3px 12px rgba(22,163,74,.35); }
+    .gh-quick-btns { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.3rem; }
+    .gh-quick { background:var(--green-pale); color:var(--green-deep); border:1px solid var(--border); border-radius:16px; padding:.3rem .7rem; font-size:.78rem; font-weight:600; cursor:pointer; transition:all .2s; }
+    .gh-quick:hover { background:var(--green-mid); color:white; border-color:var(--green-mid); }
+
+    /* ===== RESPONSIVE ===== */
+    @media(max-width:900px){
+      .main-container{grid-template-columns:1fr;padding:2.5rem 1.5rem;gap:2rem;}
+      .hero-image{width:260px;height:260px;margin:0 auto;}
+      .main-title{font-size:3rem;}
+      .about-grid{grid-template-columns:1fr;}
+    }
+    @media(max-width:600px){
+      .main-title{font-size:2.4rem;}
+      .upload-page-inner{padding:1rem;}
+      #ghPanel{width:calc(100vw - 24px);right:12px;bottom:90px;}
+    }
+    @media(max-width:480px){
+      .hero-image{width:200px;height:200px;}
+      .nav-links{display:none;}
+    }
+  </style>
+</head>
+<body>
+
+<div class="leaf-background" id="leafBackground"></div>
+
+<!-- Navbar -->
+<nav>
+  <div class="nav-container">
+    <a href="#" class="logo" onclick="showPage('home');return false;">🌱 Green<span>Eye</span></a>
+    <ul class="nav-links">
+      <li><a href="#" onclick="showPage('home');return false;">Home</a></li>
+      <li><a href="#" onclick="showPage('about');return false;">About</a></li>
+      <li id="uploadNav" style="display:none;"><a href="#" onclick="showPage('upload');return false;">Upload</a></li>
+    </ul>
+    <div class="auth-buttons">
+      <a href="#" class="btn btn-outline" onclick="showPage('login');return false;">Login</a>
+      <a href="#" class="btn btn-primary" onclick="showPage('signup');return false;">Sign Up</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ====== HOME ====== -->
+<div id="home" class="page active">
+  <div class="main-container">
+    <div class="content-left">
+      <h1 class="main-title">Green<em>Eye</em></h1>
+      <p class="subtitle">Revolutionary AI-powered crop disease detection. Upload a leaf, get instant diagnosis, live weather advisory, and expert guidance.</p>
+      <a href="#" class="get-started-btn" onclick="showPage('auth-choice');return false;">Get Started →</a>
+    </div>
+    <div class="content-right" style="display:flex;justify-content:center;">
+      <div class="hero-image">
+        <div class="leaf-icon">🍃</div>
+        <div class="leaf-deco" style="top:24px;left:-28px;">🍃</div>
+        <div class="leaf-deco" style="top:20px;right:-28px;">🍂</div>
+        <div class="leaf-deco" style="bottom:30px;left:-36px;">🌿</div>
+        <div class="leaf-deco" style="bottom:22px;right:-36px;">🍂</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== AUTH CHOICE ====== -->
+<div id="auth-choice" class="page">
+  <div class="page-inner" style="max-width:400px;">
+    <h2 class="page-title">Welcome to GreenEye</h2>
+    <div class="form-container" style="text-align:center;gap:1rem;display:flex;flex-direction:column;">
+      <p style="color:var(--muted);margin-bottom:1rem;">Choose how you'd like to continue</p>
+      <button class="btn btn-primary" onclick="showPage('login')" style="width:100%;padding:.85rem;">Login</button>
+      <button class="btn btn-outline" onclick="showPage('signup')" style="width:100%;padding:.85rem;">Sign Up</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====== UPLOAD ====== -->
+<div id="upload" class="page">
+  <div class="upload-page-inner">
+    <div class="upload-header">
+      <h2 class="page-title" style="margin:0;text-align:left;">Crop Analysis</h2>
+      <div style="display:flex;align-items:center;gap:1rem;">
+        <span style="color:var(--muted);font-size:.9rem;">Welcome, <strong id="userNameDisplay">User</strong></span>
+        <button onclick="logout()" class="btn btn-outline btn-sm">Logout</button>
+      </div>
+    </div>
+
+    <!-- Weather Card -->
+    <div id="weatherBox">
+      <div class="weather-top">
+        <div>
+          <div style="font-weight:700;color:var(--green-deep);font-size:.95rem;margin-bottom:.5rem;">🌦 Local Weather Conditions</div>
+          <div class="weather-stats">
+            <div class="weather-stat" id="wTemp" style="display:none;">🌡 --°C</div>
+            <div class="weather-stat" id="wHum" style="display:none;">💧 --%</div>
+            <div class="weather-stat" id="wCond" style="display:none;">☁️ --</div>
+          </div>
+        </div>
+        <button class="weather-check-btn" id="checkWeatherBtn" onclick="checkWeatherNow()">
+          <span id="checkWeatherIcon">📡</span> Check Weather
+        </button>
+      </div>
+      <div id="weatherAdvice"></div>
+    </div>
+    <div class="form-group">
+  <label>Select Crop</label>
+
+  <div class="select-wrapper">
+    <select id="model">
+      <option value="" disabled selected>Select Crop</option>
+      <option value="cotton">Cotton</option>
+      <option value="tomato">Tomato</option>
+      <option value="bell_pepper">Bell Pepper</option>
+      <option value="rice">Rice</option>
+      <option value="potato">Potato</option>
+    </select>
+  </div>
+
+</div>
+
+    <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+      <div class="upload-icon">📷</div>
+      <div>Drop image or <strong>click to select</strong></div>
+      <div style="font-size:.82rem;color:var(--muted);margin-top:.4rem;">Supports JPG, PNG, WEBP</div>
+    </div>
+    <input type="file" id="fileInput" style="display:none" accept="image/*" onchange="handleFileSelect(event)">
+    <div id="imagePreview"></div>
+    <div style="text-align:center;margin-top:1rem;">
+      <button class="btn btn-primary" id="analyzeBtn" style="display:none;padding:.85rem 2rem;font-size:1rem;" onclick="analyzeImage()">Analyze Crop 🔍</button>
+    </div>
+    <div id="predictionResult" role="status" aria-live="polite" style="margin-top:1rem;padding:.8rem 1rem;border-radius:8px;background:rgba(22,163,74,0.08);color:#065f46;font-weight:700;display:none;"></div>
+  </div>
+</div>
+
+<!-- ====== RESULT PAGE ====== -->
+<div id="resultPage" class="page">
+  <div class="page-inner">
+    <h2 class="page-title">Analysis Result</h2>
+    <div id="resultCard"></div>
+    <div class="result-actions">
+      <button class="btn btn-outline" onclick="showPage('upload')">Analyze Another Image</button>
+      <button class="btn btn-primary" onclick="showPage('home')">Back to Home</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====== ABOUT ====== -->
+<div id="about" class="page">
+  <div class="page-inner">
+    <h2 class="page-title">About GreenEye</h2>
+    <div class="about-card">
+      <p>GreenEye is an AI-powered crop detection platform designed to help farmers and agricultural researchers quickly identify crop diseases, assess crop health, and improve farm efficiency through intelligent advisory.</p>
+      <div class="about-grid">
+        <div class="about-feat">
+          <strong>🔬 AI Disease Detection</strong>
+          Deep learning model trained on thousands of crop images for accurate, instant diagnosis.
+        </div>
+        <div class="about-feat">
+          <strong>🌦 Live Weather Advisory</strong>
+          Real-time weather data combined with crop condition for context-aware recommendations.
+        </div>
+        <div class="about-feat">
+          <strong>💊 Treatment Guidance</strong>
+          Bilingual remedies (English & Hindi) with specific fungicide and care instructions.
+        </div>
+        <div class="about-feat">
+          <strong>🤖 GreenHelper AI</strong>
+          Chat with our AI assistant anytime for expert agricultural advice.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== LOGIN ====== -->
+<div id="login" class="page">
+  <div class="page-inner">
+    <h2 class="page-title">Welcome Back</h2>
+    <div class="form-container">
+      <button class="google-btn" id="googleLoginBtn">
+        <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.1 0 5.7 1.1 7.8 2.9l5.8-5.8C33.9 3.5 29.3 1.5 24 1.5 14.8 1.5 7 7.4 3.7 15.6l6.8 5.3C12.1 13.5 17.5 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h12.4c-.5 2.8-2.1 5.2-4.5 6.8l7 5.4C43 36.7 46.1 31 46.1 24.5z"/><path fill="#FBBC05" d="M10.5 28.9C9.9 27.2 9.5 25.4 9.5 23.5s.4-3.7 1-5.4l-6.8-5.3C1.6 15.7.5 19.5.5 23.5s1.1 7.8 3.2 11.1l6.8-5.7z"/><path fill="#34A853" d="M24 46.5c5.3 0 9.8-1.8 13-4.8l-7-5.4c-1.8 1.2-4.1 1.9-6 1.9-6.5 0-12-4.1-13.5-9.7l-6.8 5.7C7 40.6 14.8 46.5 24 46.5z"/></svg>
+        Continue with Google
+      </button>
+      <div class="divider">or</div>
+      <form id="loginForm">
+        <div class="form-group"><label>Email</label><input type="email" id="loginEmail" required placeholder="you@example.com"></div>
+        <div class="form-group"><label>Password</label><input type="password" id="loginPassword" required placeholder="••••••••"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:.85rem;">Login</button>
+      </form>
+      <p style="text-align:center;margin-top:1rem;font-size:.88rem;color:var(--muted);">
+        Don't have an account? <a href="#" onclick="showPage('signup');return false;" style="color:var(--green-mid);font-weight:600;">Sign Up</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ====== SIGNUP ====== -->
+<div id="signup" class="page">
+  <div class="page-inner">
+    <h2 class="page-title">Create Account</h2>
+    <div class="form-container">
+      <button class="google-btn" id="googleSignupBtn">
+        <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.1 0 5.7 1.1 7.8 2.9l5.8-5.8C33.9 3.5 29.3 1.5 24 1.5 14.8 1.5 7 7.4 3.7 15.6l6.8 5.3C12.1 13.5 17.5 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h12.4c-.5 2.8-2.1 5.2-4.5 6.8l7 5.4C43 36.7 46.1 31 46.1 24.5z"/><path fill="#FBBC05" d="M10.5 28.9C9.9 27.2 9.5 25.4 9.5 23.5s.4-3.7 1-5.4l-6.8-5.3C1.6 15.7.5 19.5.5 23.5s1.1 7.8 3.2 11.1l6.8-5.7z"/><path fill="#34A853" d="M24 46.5c5.3 0 9.8-1.8 13-4.8l-7-5.4c-1.8 1.2-4.1 1.9-6 1.9-6.5 0-12-4.1-13.5-9.7l-6.8 5.7C7 40.6 14.8 46.5 24 46.5z"/></svg>
+        Sign up with Google
+      </button>
+      <div class="divider">or</div>
+      <form id="signupForm">
+        <div class="form-group"><label>Full Name</label><input type="text" id="signupName" required placeholder="Your name"></div>
+        <div class="form-group"><label>Email</label><input type="email" id="signupEmail" required placeholder="you@example.com"></div>
+        <div class="form-group"><label>Password</label><input type="password" id="signupPassword" required placeholder="••••••••"></div>
+        <div class="form-group"><label>Confirm Password</label><input type="password" id="confirmPassword" required placeholder="••••••••"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:.85rem;">Create Account</button>
+      </form>
+      <p style="text-align:center;margin-top:1rem;font-size:.88rem;color:var(--muted);">
+        Already have an account? <a href="#" onclick="showPage('login');return false;" style="color:var(--green-mid);font-weight:600;">Login</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ====== GREENHELPER FLOATING CHAT ====== -->
+<button id="ghBtn" onclick="toggleGH()" title="GreenHelper AI">🌿</button>
+<div id="ghLabel">GreenHelper AI</div>
+
+<div id="ghPanel">
+  <div class="gh-header">
+    <div class="gh-avatar">🌿</div>
+    <div>
+      <div class="gh-title">GreenHelper</div>
+      <div class="gh-subtitle">AI Crop & Farming Assistant</div>
+    </div>
+    <button class="gh-close" onclick="toggleGH()">✕</button>
+  </div>
+  <div class="gh-messages" id="ghMessages">
+    <div class="gh-msg bot">
+      Hi! I'm <strong>GreenHelper</strong> 🌿<br>
+      I can help with crop diseases, weather risks, treatment plans, and farming advice. What would you like to know?
+    </div>
+    <div class="gh-quick-btns">
+      <button class="gh-quick" onclick="ghQuick('What are symptoms of early blight?')">Early blight symptoms</button>
+      <button class="gh-quick" onclick="ghQuick('How do I treat late blight?')">Treat late blight</button>
+      <button class="gh-quick" onclick="ghQuick('Best practices for potato farming?')">Potato farming tips</button>
+      <button class="gh-quick" onclick="ghQuick('When should I spray fungicide?')">When to spray</button>
+    </div>
+  </div>
+  <div class="gh-input-area">
+    <input id="ghInput" type="text" placeholder="Ask about crops, disease, treatment…" onkeydown="if(event.key==='Enter')ghSend()">
+    <button id="ghSend" onclick="ghSend()">➤</button>
+  </div>
+</div>
+
+<!-- ====== FIREBASE + LOGIC ====== -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyARaLYrB-kIHrGOmyXedaA8LFL0RW3tOts",
+  authDomain: "greeneye-cd3aa.firebaseapp.com",
+  projectId: "greeneye-cd3aa",
+  storageBucket: "greeneye-cd3aa.firebasestorage.app",
+  messagingSenderId: "939934613133",
+  appId: "1:939934613133:web:8ce6a21b65e5af31052cc4",
+  measurementId: "G-7MFFY0754C"
+};
+
+const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
+const provider = new GoogleAuthProvider();
+
+// ---- State ----
+let currentWeather = null;
+let lastDiseaseClass = null;
+let userLocation = null;
+
+// ---- Show page ----
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const el = document.getElementById(id);
+  if (el) el.classList.add('active');
+  window.scrollTo(0, 0);
+  // Show weather box whenever upload page is shown
+  if (id === 'upload') {
+    document.getElementById('weatherBox').style.display = 'block';
+  }
+}
+window.showPage = showPage;
+
+// ---- Auth state ----
+onAuthStateChanged(auth, user => {
+  if (user) {
+    document.getElementById("userNameDisplay").textContent = user.displayName || user.email;
+    document.getElementById("uploadNav").style.display = "inline-block";
+    document.querySelector(".auth-buttons").style.display = "none";
+    showPage("upload");
+    setTimeout(getLocationSilently, 600);
+  } else {
+    document.getElementById("uploadNav").style.display = "none";
+    document.querySelector(".auth-buttons").style.display = "flex";
+    showPage("home");
+  }
+});
+
+// ---- Google auth ----
+async function googleAuth() {
+  try {
+    const res = await signInWithPopup(auth, provider);
+    document.getElementById("userNameDisplay").textContent = res.user.displayName || res.user.email;
+    showPage("upload");
+  } catch (e) { alert(e.message); }
+}
+document.getElementById("googleLoginBtn").onclick = googleAuth;
+document.getElementById("googleSignupBtn").onclick = googleAuth;
+
+// ---- Signup ----
+document.getElementById("signupForm").onsubmit = async e => {
+  e.preventDefault();
+  const name = document.getElementById("signupName").value;
+  const email = document.getElementById("signupEmail").value;
+  const pass = document.getElementById("signupPassword").value;
+  const confirm = document.getElementById("confirmPassword").value;
+  if (pass !== confirm) { alert("Passwords do not match"); return; }
+  try {
+    const userCred = await createUserWithEmailAndPassword(auth, email, pass);
+    try { await updateProfile(userCred.user, { displayName: name }); } catch (_) {}
+    document.getElementById("userNameDisplay").textContent = name;
+    showPage("upload");
+  } catch (e) { alert(e.message); }
+};
+
+// ---- Login ----
+document.getElementById("loginForm").onsubmit = async e => {
+  e.preventDefault();
+  const email = document.getElementById("loginEmail").value;
+  const pass = document.getElementById("loginPassword").value;
+  try {
+    const cred = await signInWithEmailAndPassword(auth, email, pass);
+    document.getElementById("userNameDisplay").textContent = cred.user.email;
+    showPage("upload");
+  } catch (e) { alert(e.message); }
+};
+
+window.logout = async () => { await signOut(auth); showPage("home"); };
+
+// ---- File handling ----
+function handleFileSelect(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  if (!file.type.startsWith("image/")) { alert("Please upload an image file."); return; }
+  const reader = new FileReader();
+  reader.onload = ev => {
+    document.getElementById("imagePreview").innerHTML = `<img src="${ev.target.result}" alt="Preview" />`;
+    document.getElementById("analyzeBtn").style.display = "inline-block";
+    const pred = document.getElementById("predictionResult");
+    pred.style.display = "none"; pred.textContent = "";
+  };
+  reader.readAsDataURL(file);
+}
+window.handleFileSelect = handleFileSelect;
+
+// Drag & drop
+const uploadArea = document.getElementById("uploadArea");
+uploadArea.addEventListener("dragover", ev => { ev.preventDefault(); uploadArea.style.opacity = 0.8; });
+uploadArea.addEventListener("dragleave", () => { uploadArea.style.opacity = 1; });
+uploadArea.addEventListener("drop", ev => {
+  ev.preventDefault(); uploadArea.style.opacity = 1;
+  const files = ev.dataTransfer.files;
+  if (files?.length) { document.getElementById("fileInput").files = files; handleFileSelect({target:{files}}); }
+});
+
+// ---- Get location silently (for background use) ----
+function getLocationSilently() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(pos => {
+    userLocation = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+  }, () => {});
+}
+
+// ---- CHECK WEATHER BUTTON ----
+window.checkWeatherNow = async function() {
+  const btn = document.getElementById('checkWeatherBtn');
+  const icon = document.getElementById('checkWeatherIcon');
+  btn.disabled = true;
+  icon.textContent = '⏳';
+  btn.querySelector('span').nextSibling.textContent = ' Locating...';
+
+  if (!navigator.geolocation) {
+    alert("Geolocation not supported by your browser.");
+    btn.disabled = false; icon.textContent = '📡';
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    async pos => {
+      const lat = pos.coords.latitude;
+      const lon = pos.coords.longitude;
+      userLocation = { lat, lon };
+      btn.querySelector('span').nextSibling && (btn.childNodes[1].textContent = ' Fetching...');
+
+      try {
+        const res = await fetch(`http://127.0.0.1:5000/weather?lat=${lat}&lon=${lon}${lastDiseaseClass ? '&disease=' + encodeURIComponent(lastDiseaseClass) : ''}`);
+        const data = await res.json();
+
+        if (data.error) { showWeatherError(data.error); return; }
+
+        currentWeather = data;
+        displayWeather(data);
+      } catch (err) {
+        showWeatherError("Could not reach the server. Make sure Flask is running.");
+      } finally {
+        btn.disabled = false;
+        icon.textContent = '🔄';
+        btn.childNodes[1].textContent = ' Refresh';
+      }
+    },
+    err => {
+      showWeatherError("Location access denied. Please allow location access.");
+      btn.disabled = false; icon.textContent = '📡';
+      btn.childNodes[1].textContent = ' Check Weather';
+    }
+  );
+};
+
+function displayWeather(data) {
+  const weatherCodeMap = {
+    1000:"☀️ Clear",1001:"☁️ Cloudy",1100:"🌤 Mostly Clear",
+    1101:"⛅ Partly Cloudy",1102:"🌥 Mostly Cloudy",
+    4000:"🌦 Drizzle",4001:"🌧 Rain",4200:"🌦 Light Rain",4201:"⛈ Heavy Rain"
+  };
+  const condText = weatherCodeMap[data.condition] || `Code ${data.condition}`;
+
+  document.getElementById('wTemp').textContent = `🌡 ${data.temp}°C`;
+  document.getElementById('wHum').textContent = `💧 ${data.humidity}%`;
+  document.getElementById('wCond').textContent = condText;
+  document.getElementById('wTemp').style.display = 'flex';
+  document.getElementById('wHum').style.display = 'flex';
+  document.getElementById('wCond').style.display = 'flex';
+
+  const advEl = document.getElementById('weatherAdvice');
+  if (data.advice) {
+    const riskColor = data.risk_level === 'high' ? 'var(--risk-high,#dc2626)' : data.risk_level === 'medium' ? '#b45309' : '#16a34a';
+    const riskClass = `risk-${data.risk_level || 'low'}`;
+    advEl.innerHTML = `
+      <strong style="color:${riskColor};">Advisory</strong>
+      <span class="risk-badge ${riskClass}">${(data.risk_level || 'low').toUpperCase()} RISK</span><br>
+      <span>${data.advice}</span>
+      <br><br>
+      <button class="gh-quick" onclick="openGHWithContext('${data.condition_text || ''}, ${data.temp}°C, humidity ${data.humidity}%, disease: ${lastDiseaseClass || 'unknown'}')">
+        💬 Ask GreenHelper for more advice
+      </button>
+    `;
+    advEl.style.display = 'block';
+  }
+}
+
+function showWeatherError(msg) {
+  const advEl = document.getElementById('weatherAdvice');
+  advEl.innerHTML = `<span style="color:#dc2626;">⚠️ ${msg}</span>`;
+  advEl.style.display = 'block';
+}
+
+// ---- Analyze image ----
+let analyzing = false;
+async function analyzeImage() {
+  document.getElementById("predictionResult").style.display = "none";
+  if (analyzing) return;
+  const fileInput = document.getElementById("fileInput");
+  if (!fileInput.files.length) { alert("Please upload an image first"); return; }
+
+  const btn = document.getElementById("analyzeBtn");
+  const predEl = document.getElementById("predictionResult");
+  btn.disabled = true; btn.textContent = "Analyzing..."; analyzing = true;
+  predEl.style.display = "none"; predEl.textContent = "";
+
+  const formData = new FormData();
+formData.append("image", fileInput.files[0]);
+
+// 🔥 ADD THIS LINE (VERY IMPORTANT)
+const model = document.getElementById("model").value;
+
+if (!model) {
+  alert("Please select a crop first 🌱");
+  return;
+}
+
+formData.append("crop", model);
+  // Attach weather params if available
+  let url = "http://127.0.0.1:5000/predict";
+  if (currentWeather) url += `?temp=${currentWeather.temp}&humidity=${currentWeather.humidity}`;
+
+  try {
+    const res = await fetch(url, { method: "POST", body: formData });
+    if (!res.ok) { const te = await res.text().catch(()=>null); throw new Error(te || `Server returned ${res.status}`); }
+    const data = await res.json();
+
+    if (data.error) {
+      showResultPage(`<div style="background:#ffeaea;color:#c0392b;border:1px solid #e57373;padding:1.5rem;border-radius:12px;text-align:center;"><span style="font-size:2rem;">❌</span><div style="font-size:1.2rem;margin-top:1rem;">${data.error}</div></div>`);
+    } else if (data.class) {
+      lastDiseaseClass = data.class;
+      const isHealthy = data.class === "Potato___healthy";
+      const isNotLeaf = data.class === "Not a leaf";
+      const emoji = isNotLeaf ? "❌" : isHealthy ? "✅" : "🌱";
+      const diseaseName = isNotLeaf ? "Not a Leaf Image" : isHealthy ? "Healthy Potato Plant" : data.class.replace("Potato___","");
+      const cardBg = isNotLeaf ? "#fff6f6" : isHealthy ? "#f0fdf4" : "#fff6f6";
+      const cardBorder = isNotLeaf ? "#fca5a5" : isHealthy ? "#86efac" : "#fca5a5";
+      const accentColor = isNotLeaf ? "#dc2626" : isHealthy ? "#16a34a" : "#dc2626";
+
+      const tipText = isNotLeaf ? (data.tip || "Please upload a leaf image.") : isHealthy ? "Keep monitoring your crop regularly." : "Follow the remedy and consult your local agronomist if symptoms persist.";
+
+      const imgSrc = document.querySelector('#imagePreview img')?.src || '';
+
+      showResultPage(`
+        <div style="background:${cardBg};border:2px solid ${cardBorder};border-radius:16px;padding:2rem;">
+          <div style="display:flex;align-items:flex-start;gap:1.2rem;">
+            <span style="font-size:3.2rem;">${emoji}</span>
+            <div style="flex:1;">
+              <div style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:700;color:${accentColor};margin-bottom:.6rem;">${diseaseName}</div>
+              ${isNotLeaf ? "" : `<div style="margin-bottom:.6rem;font-size:.9rem;"><b>Confidence:</b> <span style="color:#22c55e;font-weight:700;">${(data.confidence*100).toFixed(2)}%</span></div>`}
+              <div style="margin-bottom:.8rem;font-size:.92rem;line-height:1.6;">
+                <b>Remedy:</b> <span id="remedyText">${data.remedy_en}</span>
+                ${isNotLeaf ? "" : `<button id="toggleHindi" style="margin-left:.7rem;" class="btn btn-outline btn-sm">हिंदी</button>`}
+              </div>
+              <div style="font-size:.88rem;color:#6b7280;line-height:1.6;">
+                <b>Tip:</b> ${tipText}
+              </div>
+              ${data.ai_advice ? `<div style="margin-top:.8rem;padding:.7rem 1rem;background:rgba(34,197,94,0.07);border-radius:8px;font-size:.88rem;border-left:3px solid #22c55e;">
+                <b>🤖 Smart Advisory:</b> ${data.ai_advice}
+              </div>` : ""}
+            </div>
+          </div>
+          ${imgSrc ? `<div style="text-align:center;margin-top:1.5rem;"><img src="${imgSrc}" alt="Analyzed" style="max-width:160px;border-radius:12px;box-shadow:0 2px 12px rgba(13,92,46,.1);" /></div>` : ""}
+          <div style="display:flex;gap:.8rem;flex-wrap:wrap;justify-content:center;margin-top:1.5rem;">
+            <button id="generatePdfBtn" class="btn btn-primary btn-sm">📄 Download PDF Report</button>
+            <button class="btn btn-outline btn-sm" onclick="openGHWithContext('disease: ${data.class}, advice: ${(data.ai_advice||'').replace(/'/g,"'")}')">💬 Ask GreenHelper</button>
+          </div>
+        </div>
+      `);
+
+      // Re-fetch weather with disease context
+      if (userLocation) {
+        fetch(`http://127.0.0.1:5000/weather?lat=${userLocation.lat}&lon=${userLocation.lon}&disease=${encodeURIComponent(data.class)}`)
+          .then(r => r.json()).then(wd => { if (!wd.error) { currentWeather = wd; displayWeather(wd); } }).catch(()=>{});
+      }
+
+      if (!isNotLeaf) {
+        document.getElementById("toggleHindi").onclick = function() {
+          const t = document.getElementById("remedyText");
+          if (t.textContent === data.remedy_en) { t.textContent = data.remedy_hi; this.textContent = "English"; }
+          else { t.textContent = data.remedy_en; this.textContent = "हिंदी"; }
+        };
+      }
+    } else {
+      showResultPage(`<div style="background:#ffeaea;color:#c0392b;padding:1.5rem;border-radius:12px;text-align:center;"><span style="font-size:2rem;">❓</span><div>Unexpected response from server.</div></div>`);
+    }
+  } catch (err) {
+    predEl.style.display = "block"; predEl.style.color = "#c0392b";
+    predEl.textContent = "Failed to connect to backend: " + (err.message || err);
+  } finally {
+    analyzing = false; btn.disabled = false; btn.textContent = "Analyze Crop 🔍";
+  }
+}
+window.analyzeImage = analyzeImage;
+
+function showResultPage(html) { showPage('resultPage'); document.getElementById("resultCard").innerHTML = html; }
+
+// ---- PDF ----
+document.addEventListener("click", e => { if (e.target?.id === "generatePdfBtn") generatePDF(); });
+async function generatePDF() {
+  const imgEl = document.querySelector('#resultCard img');
+  const diseaseEl = document.querySelector('#resultCard [style*="Playfair"]');
+  const remedyEl = document.getElementById('remedyText');
+  if (!diseaseEl || !remedyEl) { alert("No analysis data to export."); return; }
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ orientation:"portrait", unit:"pt", format:"a4" });
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const tempDiv = document.createElement("div");
+  tempDiv.style.cssText = "padding:30px;background:white;width:650px;font-family:Arial,sans-serif;";
+  tempDiv.innerHTML = `
+    <h1 style="color:#16a34a;font-size:24px;margin-bottom:4px;">🌱 GreenEye Crop Analysis Report</h1>
+    <hr style="border:1px solid #dcfce7;margin-bottom:16px;">
+    <p><strong>Disease:</strong> ${diseaseEl.textContent.trim()}</p>
+    <p style="margin-top:8px;"><strong>Remedy:</strong> ${remedyEl.textContent}</p>
+    ${imgEl ? `<img src="${imgEl.src}" style="max-width:220px;margin-top:16px;border-radius:8px;"/>` : ""}
+    <p style="margin-top:16px;font-size:11px;color:#888;">Generated by GreenEye — ${new Date().toLocaleString()}</p>
+  `;
+  document.body.appendChild(tempDiv);
+  try {
+    const canvas = await html2canvas(tempDiv, { scale:2 });
+    const imgData = canvas.toDataURL("image/png");
+    const imgProps = pdf.getImageProperties(imgData);
+    pdf.addImage(imgData,'PNG',0,0,pageWidth,(imgProps.height*pageWidth)/imgProps.width);
+    pdf.save("GreenEye_Report.pdf");
+  } catch(err) { alert("PDF error: "+err.message); }
+  finally { document.body.removeChild(tempDiv); }
+}
+
+// ---- Decorative leaves ----
+document.addEventListener("DOMContentLoaded", () => {
+  const bg = document.getElementById("leafBackground");
+  ["🍃","🌿","🌱","🍀","🌾","🍂"].forEach(sym => {
+    for (let j=0;j<4;j++) {
+      const leaf = document.createElement("div");
+      leaf.className = "leaf";
+      leaf.innerHTML = sym;
+      leaf.style.left = Math.random()*100+"%";
+      leaf.style.animationDelay = Math.random()*20+"s";
+      leaf.style.animationDuration = (12+Math.random()*14)+"s";
+      bg.appendChild(leaf);
+    }
+  });
+});
+
+// ====== GREENHELPER CHATBOT ======
+let ghOpen = false;
+window.toggleGH = function() {
+  ghOpen = !ghOpen;
+  document.getElementById('ghPanel').classList.toggle('open', ghOpen);
+  if (ghOpen) setTimeout(()=>document.getElementById('ghInput').focus(),300);
+};
+
+window.openGHWithContext = function(context) {
+  ghOpen = true;
+  document.getElementById('ghPanel').classList.add('open');
+  setTimeout(()=>{ ghSendMessage("Tell me more about: " + context); },300);
+};
+
+window.ghQuick = function(q) { ghSendMessage(q); };
+
+window.ghSend = function() {
+  const inp = document.getElementById('ghInput');
+  const msg = inp.value.trim();
+  if (!msg) return;
+  inp.value = '';
+  ghSendMessage(msg);
+};
+
+function appendMsg(text, who) {
+  const msgs = document.getElementById('ghMessages');
+  const div = document.createElement('div');
+  div.className = `gh-msg ${who}`;
+  div.innerHTML = text;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function showTyping() {
+  const msgs = document.getElementById('ghMessages');
+  const div = document.createElement('div');
+  div.className = 'gh-msg bot';
+  div.id = 'ghTyping';
+  div.innerHTML = '<div class="gh-typing"><div class="gh-dot"></div><div class="gh-dot"></div><div class="gh-dot"></div></div>';
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('ghTyping');
+  if (t) t.remove();
+}
+
+// Context-aware system prompt for GreenHelper
+function buildSystemPrompt() {
+  let ctx = "You are GreenHelper, a friendly and expert AI assistant specializing in agriculture, crop diseases (especially potato diseases: early blight, late blight), weather-based farming advice, and sustainable practices. Be concise, practical, and warm. Use simple language suitable for farmers.";
+  if (lastDiseaseClass) ctx += ` The user's crop was diagnosed as: ${lastDiseaseClass.replace('Potato___','')}.`;
+  if (currentWeather) ctx += ` Current weather: ${currentWeather.temp}°C, humidity ${currentWeather.humidity}%, condition code ${currentWeather.condition}.`;
+  return ctx;
+}
+
+let ghHistory = [];
+
+async function ghSendMessage(userMsg) {
+  appendMsg(userMsg, 'user');
+  showTyping();
+
+  try {
+    const response = await fetch("/ai-chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: userMsg,
+        disease: lastDiseaseClass || null,
+        weather: currentWeather || null
+      })
+    });
+
+    const data = await response.json();
+
+    removeTyping();
+
+    const reply = data.reply || "Sorry, AI not responding.";
+
+    const formatted = reply
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\n/g, '<br>');
+
+    appendMsg(formatted, 'bot');
+
+  } catch (e) {
+    removeTyping();
+    appendMsg("⚠️ Server connection failed.", 'bot');
+  }
+}
+</script>
+</body>
+</html>

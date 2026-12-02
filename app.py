@@ -24,6 +24,7 @@ cotton_model = tf.keras.models.load_model("model/cotton_model.keras", compile=Fa
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 WEATHER_API_KEY = os.getenv("WEATHER_API_KEY")
 
+
 # ================= CLASS NAMES =================
 POTATO_CLASSES = [
     "Potato___Early_blight",
@@ -128,7 +129,18 @@ def preprocess(img, model):
 # ================= HOME =================
 @app.route("/")
 def home():
-    return render_template("index.html")
+    return render_template(
+          "index.html",
+          firebase_api_key=os.getenv("FIREBASE_API_KEY", ""),
+          firebase_auth_domain=os.getenv("FIREBASE_AUTH_DOMAIN", ""),
+          firebase_project_id=os.getenv("FIREBASE_PROJECT_ID", ""),
+          firebase_storage_bucket=os.getenv("FIREBASE_STORAGE_BUCKET", ""),
+          firebase_messaging_sender_id=os.getenv(
+              "FIREBASE_MESSAGING_SENDER_ID", ""
+          ),
+          firebase_app_id=os.getenv("FIREBASE_APP_ID", ""),
+          firebase_measurement_id=os.getenv("FIREBASE_MEASUREMENT_ID", ""),
+      )
 
 @app.route("/predict", methods=["POST"])
 def predict():

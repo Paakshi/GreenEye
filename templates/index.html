@@ -621,22 +621,31 @@
 
 <!-- ====== FIREBASE + LOGIC ====== -->
 <script type="module">
+  
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyARaLYrB-kIHrGOmyXedaA8LFL0RW3tOts",
-  authDomain: "greeneye-cd3aa.firebaseapp.com",
-  projectId: "greeneye-cd3aa",
-  storageBucket: "greeneye-cd3aa.firebasestorage.app",
-  messagingSenderId: "939934613133",
-  appId: "1:939934613133:web:8ce6a21b65e5af31052cc4",
-  measurementId: "G-7MFFY0754C"
+  apiKey: "{{ firebase_api_key }}",
+  authDomain: "{{ firebase_auth_domain }}",
+  projectId: "{{ firebase_project_id }}",
+  storageBucket: "{{ firebase_storage_bucket }}",
+  messagingSenderId: "{{ firebase_messaging_sender_id }}",
+  appId: "{{ firebase_app_id }}",
+  measurementId: "{{ firebase_measurement_id }}"
 };
 
 const fbApp = initializeApp(firebaseConfig);
 const auth = getAuth(fbApp);
 const provider = new GoogleAuthProvider();
+async function googleAuth() {
+  try {
+    const res = await signInWithPopup(auth, provider);
+    document.getElementById("userNameDisplay").textContent = res.user.displayName || res.user.email;
+    showPage("upload");
+  } catch (e) { alert(e.message); }
+}
+window.googleAuth = googleAuth;
 
 // ---- State ----
 let currentWeather = null;
@@ -672,13 +681,7 @@ onAuthStateChanged(auth, user => {
 });
 
 // ---- Google auth ----
-async function googleAuth() {
-  try {
-    const res = await signInWithPopup(auth, provider);
-    document.getElementById("userNameDisplay").textContent = res.user.displayName || res.user.email;
-    showPage("upload");
-  } catch (e) { alert(e.message); }
-}
+
 document.getElementById("googleLoginBtn").onclick = googleAuth;
 document.getElementById("googleSignupBtn").onclick = googleAuth;
 

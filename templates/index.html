@@ -771,16 +771,16 @@ window.checkWeatherNow = async function() {
       btn.querySelector('span').nextSibling && (btn.childNodes[1].textContent = ' Fetching...');
 
       try {
-        const res = await fetch(`http://127.0.0.1:5000/weather?lat=${lat}&lon=${lon}${lastDiseaseClass ? '&disease=' + encodeURIComponent(lastDiseaseClass) : ''}`);
-        const data = await res.json();
+  const res = await fetch(`/weather?lat=${lat}&lon=${lon}${lastDiseaseClass ? '&disease=' + encodeURIComponent(lastDiseaseClass) : ''}`);
+  const data = await res.json();
 
-        if (data.error) { showWeatherError(data.error); return; }
+  if (data.error) { showWeatherError(data.error); return; }
 
-        currentWeather = data;
-        displayWeather(data);
-      } catch (err) {
-        showWeatherError("Could not reach the server. Make sure Flask is running.");
-      } finally {
+  currentWeather = data;
+  displayWeather(data);
+} catch (err) {
+  showWeatherError("Could not reach the server. Please try again.");
+} finally {
         btn.disabled = false;
         icon.textContent = '🔄';
         btn.childNodes[1].textContent = ' Refresh';
@@ -857,10 +857,9 @@ if (!model) {
 }
 
 formData.append("crop", model);
-  // Attach weather params if available
-  let url = "http://127.0.0.1:5000/predict";
-  if (currentWeather) url += `?temp=${currentWeather.temp}&humidity=${currentWeather.humidity}`;
-
+// Attach weather params if available
+let url = "/predict";
+if (currentWeather) url += `?temp=${currentWeather.temp}&humidity=${currentWeather.humidity}`;
   try {
     const res = await fetch(url, { method: "POST", body: formData });
     if (!res.ok) { const te = await res.text().catch(()=>null); throw new Error(te || `Server returned ${res.status}`); }
@@ -910,10 +909,12 @@ formData.append("crop", model);
       `);
 
       // Re-fetch weather with disease context
-      if (userLocation) {
-        fetch(`http://127.0.0.1:5000/weather?lat=${userLocation.lat}&lon=${userLocation.lon}&disease=${encodeURIComponent(data.class)}`)
-          .then(r => r.json()).then(wd => { if (!wd.error) { currentWeather = wd; displayWeather(wd); } }).catch(()=>{});
-      }
+     if (userLocation) {
+  fetch(`/weather?lat=${userLocation.lat}&lon=${userLocation.lon}&disease=${encodeURIComponent(data.class)}`)
+    .then(r => r.json())
+    .then(wd => { if (!wd.error) { currentWeather = wd; displayWeather(wd); } })
+    .catch(() => {});
+}
 
       if (!isNotLeaf) {
         document.getElementById("toggleHindi").onclick = function() {
